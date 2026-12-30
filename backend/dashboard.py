@@ -6,19 +6,10 @@ from statistics import median
 from sqlalchemy import Engine, select
 
 from . import db
-from .db import tickets
+from .db import ratings, tickets
+from .sla import HOUR, TARGETS, sla_for
 
 WEEKS = 14  # GUESS: the docs give no range. 14 weeks covers the 90 days of sample data.
-
-# The SLA targets from docs/intent.md (feature 3), in hours: (first reply, solve).
-# Kept here so the dashboard works on its own. Once feature 3 merges, this
-# should import its targets instead of repeating them.
-SLA_HOURS = {
-    "Urgent": (1, 4),
-    "High": (4, 24),
-    "Normal": (8, 72),
-    "Low": (24, 168),
-}
 
 
 def parse(iso: str | None) -> datetime | None:
@@ -44,6 +35,7 @@ def build(engine: Engine, now: datetime | None = None) -> dict:
                 tickets.c.first_answered_at, tickets.c.solved_at,
             )
         ).all()
+        rating_rows = conn.execute(select(ratings.c.rating, ratings.c.created_at)).all()
 
     first_week = week_start(now) - timedelta(weeks=WEEKS - 1)
     starts = [first_week + timedelta(weeks=i) for i in range(WEEKS)]
@@ -63,19 +55,33 @@ def build(engine: Engine, now: datetime | None = None) -> dict:
         if solved:
             solve_hours[priority].append(hours_between(created, solved))
 
-        # A target is breached when it was met late, or is still unmet and past due.
-        reply_target, solve_target = SLA_HOURS[priority]
-        reply_took = hours_between(created, answered or now)
-        solve_took = hours_between(created, solved or now)
-        reply_breached = reply_took > reply_target
-        solve_breached = solve_took > solve_target
+        # The same rules as the ticket list: a target met late stays breached.
+        sla = sla_for(
+            {"priority": priority, "created_at": created_s, "first_answered_at": answered_s, "solved_at": solved_s},
+            now,
+        )
+        reply_breached = sla["first_reply"]["state"] in ("breached", "missed")
+        solve_breached = sla["solve"]["state"] in ("breached", "missed")
         if reply_breached:
             breaches[priority]["first_reply"] += 1
         if solve_breached:
             breaches[priority]["solve"] += 1
-        if reply_breached or solve_breached:
+        if sla["breached"]:
             breaches[priority]["tickets"] += 1
             breached_total += 1
+
+    # Satisfaction: the average rating per week, by the week it was given.
+    # GUESS: weeks without ratings are left out of the line, not shown as zero.
+    given: dict[datetime, list[int]] = {s: [] for s in starts}
+    for value, rated_s in rating_rows:
+        ws = week_start(parse(rated_s))
+        if ws in given:
+            given[ws].append(value)
+    satisfaction = [
+        {"week": s.date().isoformat(), "average": round(sum(v) / len(v), 2), "ratings": len(v)}
+        for s, v in given.items()
+        if v
+    ]
 
     def med(values: list[float]) -> float | None:
         return round(median(values), 1) if values else None
@@ -97,12 +103,11 @@ def build(engine: Engine, now: datetime | None = None) -> dict:
                 "priority": p,
                 "median_first_reply_hours": med(reply_hours[p]),
                 "median_solve_hours": med(solve_hours[p]),
-                "first_reply_target_hours": SLA_HOURS[p][0],
-                "solve_target_hours": SLA_HOURS[p][1],
+                "first_reply_target_hours": TARGETS[p][0] / HOUR,
+                "solve_target_hours": TARGETS[p][1] / HOUR,
             }
             for p in db.PRIORITIES
         ],
         "breaches": [{"priority": p, **breaches[p]} for p in db.PRIORITIES],
-        # Ratings arrive with feature 5. Until then there is nothing to chart.
-        "satisfaction": None,
+        "satisfaction": satisfaction,
     }

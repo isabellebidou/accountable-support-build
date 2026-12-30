@@ -24,7 +24,7 @@ What it does so far:
 - Add a new ticket with the **New ticket** button.
 - The **Knowledge base** page has about 15 help articles. Search them, filter by category, write a new article or edit one. An article shows the tickets linked to it.
 - On a ticket, the **Knowledge base articles** panel searches the articles and links one, which then shows on the ticket. Unlink removes it.
-- The **Dashboard** page shows ticket volume by week (line chart), median time to first reply and to solve by priority (bar chart) and SLA breaches by priority (bar chart), worked out from the tickets in the database. The satisfaction chart shows a placeholder until ratings exist.
+- The **Dashboard** page shows ticket volume by week (line chart), median time to first reply and to solve by priority (bar chart) and SLA breaches by priority (bar chart), worked out from the tickets in the database. Breaches follow the same SLA rules as the ticket list. A line chart shows the average customer rating per week.
 - Click a row to open the ticket. It shows the conversation, oldest first, with internal notes (in yellow) and every change of status, priority or assignee. From there you can reply, add an internal note, record the customer's answer, and change the status, priority or assignee. Replies and notes are written as the assignee, so assign the ticket first. The first reply sets when the ticket was first answered; a note doesn't.
 - Customer satisfaction: the list has a Rating column with the score and comment. For a solved ticket without a rating it links to that ticket's satisfaction page (`/satisfaction/<ticket number>`), where a customer rates the answer from 1 to 5 and leaves a comment. No email is sent. Most solved sample tickets already have a rating.
 

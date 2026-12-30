@@ -10,7 +10,7 @@ const dashboard = {
     { priority: "Low", median_first_reply_hours: 5, median_solve_hours: 90, first_reply_target_hours: 24, solve_target_hours: 168 },
   ],
   breaches: [{ priority: "Low", first_reply: 1, solve: 2, tickets: 3 }],
-  satisfaction: null,
+  satisfaction: [{ week: "2026-06-08", average: 4.2, ratings: 5 }],
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -29,5 +29,6 @@ test("shows the totals, the charts and the ratings placeholder", async () => {
   for (const name of ["Ticket volume by week", "Median time by priority", "SLA breaches by priority"]) {
     expect(screen.getByRole("region", { name })).toBeInTheDocument();
   }
-  expect(screen.getByText(/Ratings will appear here/)).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Satisfaction score over time" })).toBeInTheDocument();
+  expect(screen.queryByText("No ratings yet.")).not.toBeInTheDocument();
 });
