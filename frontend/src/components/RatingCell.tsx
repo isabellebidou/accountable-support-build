@@ -24,7 +24,7 @@ export default function RatingCell({ ticket }: { ticket: Ticket }) {
   }
   if (ticket.status === "Solved") {
     return (
-      <a href={`/satisfaction/${ticket.number}`} target="_blank" rel="noreferrer" className="survey-link">
+      <a href={`/satisfaction/${ticket.number}`} target="_blank" rel="noreferrer" className="survey-link" onClick={(e) => e.stopPropagation()}>
         Satisfaction page<span className="visually-hidden"> for ticket {ticket.number}</span>
       </a>
     );

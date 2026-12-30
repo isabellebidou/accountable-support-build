@@ -21,6 +21,7 @@ What it does so far:
 - Filter by status, priority, customer organization and assignee.
 - Sort by any column. Click a heading again to reverse it.
 - Add a new ticket with the **New ticket** button.
+- Click a row to open the ticket. It shows the conversation, oldest first, with internal notes (in yellow) and every change of status, priority or assignee. From there you can reply, add an internal note, record the customer's answer, and change the status, priority or assignee. Replies and notes are written as the assignee, so assign the ticket first. The first reply sets when the ticket was first answered; a note doesn't.
 - Customer satisfaction: the list has a Rating column with the score and comment. For a solved ticket without a rating it links to that ticket's satisfaction page (`/satisfaction/<ticket number>`), where a customer rates the answer from 1 to 5 and leaves a comment. No email is sent. Most solved sample tickets already have a rating.
 
 The data is kept in `data/support.db`, created on the first start. Changes stay after a refresh and a restart.

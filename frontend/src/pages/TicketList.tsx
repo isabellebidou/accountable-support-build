@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Filters, getMeta, getTickets, Meta, Sort, Ticket } from "../api";
 import NewTicketDialog from "../components/NewTicketDialog";
 import { PriorityPill, StatusPill } from "../components/Pill";
@@ -20,6 +21,7 @@ const COLUMNS: { key: string; label: string }[] = [
 ];
 
 export default function TicketList() {
+  const navigate = useNavigate();
   const [meta, setMeta] = useState<Meta | null>(null);
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [search, setSearch] = useState("");
@@ -149,9 +151,9 @@ export default function TicketList() {
           </thead>
           <tbody>
             {tickets?.map((t) => (
-              <tr key={t.number}>
-                <td className="mono">#{t.number}</td>
-                <td className="subject">{t.subject}</td>
+              <tr key={t.number} className="clickable" onClick={() => navigate(`/tickets/${t.number}`)}>
+                <td className="mono"><Link to={`/tickets/${t.number}`} className="ticket-link" aria-label={`Open ticket ${t.number}`}>#{t.number}</Link></td>
+                <td className="subject"><Link to={`/tickets/${t.number}`} className="ticket-link">{t.subject}</Link></td>
                 <td>{t.customer}</td>
                 <td>{t.organization}</td>
                 <td><PriorityPill priority={t.priority} /></td>
