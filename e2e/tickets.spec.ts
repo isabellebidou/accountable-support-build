@@ -79,6 +79,18 @@ test("shows time left and filters to breached tickets", async ({ page }) => {
   }
 });
 
+
+test("the dashboard shows charts that match the tickets", async ({ page, request }) => {
+  const { total } = await (await request.get("/api/tickets")).json();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Dashboard" }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.locator(".stat-value").first()).toHaveText(String(total));
+  await expect(page.getByRole("region", { name: "Ticket volume by week" }).locator("svg.recharts-surface")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Median time by priority" }).locator(".recharts-bar-rectangle").first()).toBeVisible();
+});
+
+
 test("opens a ticket from the list, replies, and the change is still there after a refresh", async ({ page }) => {
   await page.goto("/tickets");
   await page.getByRole("button", { name: "New ticket" }).click();

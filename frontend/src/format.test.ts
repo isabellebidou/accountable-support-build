@@ -1,4 +1,4 @@
-import { formatDuration, timeAgo } from "./format";
+import { formatDuration, formatHours, formatWeek, timeAgo } from "./format";
 
 const now = new Date("2026-06-15T12:00:00Z");
 
@@ -20,5 +20,18 @@ describe("formatDuration", () => {
     expect(formatDuration(3 * 3600 + 20 * 60)).toBe("3 h 20 min");
     expect(formatDuration(26 * 3600)).toBe("1 d 2 h");
     expect(formatDuration(3 * 86400)).toBe("3 d");
+  });
+});
+
+describe("dashboard formats", () => {
+  it("formats hours", () => {
+    expect(formatHours(null)).toBe("None yet");
+    expect(formatHours(0.5)).toBe("30 min");
+    expect(formatHours(1)).toBe("1 hour");
+    expect(formatHours(3.46)).toBe("3.5 hours");
+    expect(formatHours(72)).toBe("3 days");
+  });
+  it("formats a week start", () => {
+    expect(formatWeek("2026-06-15")).toBe("15 Jun");
   });
 });
