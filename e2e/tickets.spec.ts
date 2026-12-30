@@ -61,3 +61,27 @@ test("adds a ticket, and it is still there after a refresh", async ({ page }) =>
   await expect(row).toContainText("New");
   await expect(row).toContainText("High");
 });
+
+test("a customer rates a solved ticket and the rating shows in the list", async ({ page }) => {
+  await page.goto("/tickets");
+  await page.getByLabel("Status").selectOption("Solved");
+  const link = page.getByRole("link", { name: /Satisfaction page/ }).first();
+  await expect(link).toBeVisible();
+  const href = await link.getAttribute("href");
+  const number = href!.split("/").pop()!;
+
+  await page.goto(href!);
+  await expect(page.getByRole("heading", { name: "How did we do?" })).toBeVisible();
+  await page.getByLabel(/^5/).check({ force: true });
+  await page.getByLabel(/Comment/).fill("Sorted in minutes");
+  await page.getByRole("button", { name: "Send rating" }).click();
+  await expect(page.getByRole("status")).toContainText("5 out of 5");
+
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("5 out of 5");
+
+  await page.goto("/tickets");
+  await page.getByLabel("Search subjects and customers").fill(number);
+  const row = page.locator("tbody tr", { hasText: `#${number}` });
+  await expect(row).toContainText("Sorted in minutes");
+});

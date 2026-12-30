@@ -21,6 +21,7 @@ What it does so far:
 - Filter by status, priority, customer organization and assignee.
 - Sort by any column. Click a heading again to reverse it.
 - Add a new ticket with the **New ticket** button.
+- Customer satisfaction: the list has a Rating column with the score and comment. For a solved ticket without a rating it links to that ticket's satisfaction page (`/satisfaction/<ticket number>`), where a customer rates the answer from 1 to 5 and leaves a comment. No email is sent. Most solved sample tickets already have a rating.
 
 The data is kept in `data/support.db`, created on the first start. Changes stay after a refresh and a restart.
 

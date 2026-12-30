@@ -12,6 +12,8 @@ export type Ticket = {
   organization: string;
   assignee_id: number | null;
   assignee: string | null;
+  rating: number | null;
+  rating_comment: string | null;
 };
 
 export type Meta = {
@@ -64,6 +66,31 @@ export async function createTicket(ticket: NewTicket): Promise<Ticket> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(ticket),
+    }),
+  );
+}
+
+export type Satisfaction = {
+  number: number;
+  subject: string;
+  status: string;
+  customer: string;
+  solved: boolean;
+  rating: number | null;
+  comment: string | null;
+  rated_at: string | null;
+};
+
+export async function getSatisfaction(number: string): Promise<Satisfaction> {
+  return json(await fetch(`/api/satisfaction/${encodeURIComponent(number)}`));
+}
+
+export async function sendRating(number: string, rating: number, comment: string): Promise<Satisfaction> {
+  return json(
+    await fetch(`/api/satisfaction/${encodeURIComponent(number)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating, comment }),
     }),
   );
 }

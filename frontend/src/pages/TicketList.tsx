@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Filters, getMeta, getTickets, Meta, Sort, Ticket } from "../api";
 import NewTicketDialog from "../components/NewTicketDialog";
 import { PriorityPill, StatusPill } from "../components/Pill";
+import RatingCell from "../components/RatingCell";
 import { formatCreated } from "../format";
 
 const EMPTY: Filters = { q: "", status: "", priority: "", organization_id: "", assignee: "" };
@@ -15,6 +16,7 @@ const COLUMNS: { key: string; label: string }[] = [
   { key: "status", label: "Status" },
   { key: "assignee", label: "Assignee" },
   { key: "created", label: "Created" },
+  { key: "rating", label: "Rating" },
 ];
 
 export default function TicketList() {
@@ -62,7 +64,7 @@ export default function TicketList() {
     setSort((s) =>
       s.column === column
         ? { column, dir: s.dir === "asc" ? "desc" : "asc" }
-        : { column, dir: column === "number" || column === "created" || column === "priority" ? "desc" : "asc" },
+        : { column, dir: column === "number" || column === "created" || column === "priority" || column === "rating" ? "desc" : "asc" },
     );
   }
 
@@ -156,6 +158,7 @@ export default function TicketList() {
                 <td><StatusPill status={t.status} /></td>
                 <td>{t.assignee ?? <span className="muted">Nobody yet</span>}</td>
                 <td className="mono">{formatCreated(t.created_at)}</td>
+                <td className="rating-cell"><RatingCell ticket={t} /></td>
               </tr>
             ))}
           </tbody>

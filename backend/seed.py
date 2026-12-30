@@ -11,8 +11,8 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import Engine, delete, insert
 
 from . import db
-from .db import contacts, organizations, team_members, ticket_events, tickets
-from .seed_data import EXTRA_CONTACTS, INTERNAL_NOTES, ORGANIZATIONS, TEAM, TOPICS
+from .db import contacts, organizations, ratings, team_members, ticket_events, tickets
+from .seed_data import EXTRA_CONTACTS, RATING_COMMENTS, INTERNAL_NOTES, ORGANIZATIONS, TEAM, TOPICS
 
 TICKET_COUNT = 150
 FIRST_TICKET_NUMBER = 1001
@@ -42,10 +42,11 @@ def seed(engine: Engine, now: datetime | None = None, rng_seed: int = 42) -> Non
     """Replace everything in the database with sample data."""
     now = (now or datetime.now(timezone.utc)).replace(microsecond=0)
     rng = random.Random(rng_seed)
+    rating_rng = random.Random(rng_seed + 1)  # separate, so ratings don't change the other sample data
     db.create_tables(engine)
 
     with engine.begin() as conn:
-        for table in (ticket_events, tickets, contacts, organizations, team_members):
+        for table in (ratings, ticket_events, tickets, contacts, organizations, team_members):
             conn.execute(delete(table))
 
         team_ids = []
@@ -161,6 +162,17 @@ def seed(engine: Engine, now: datetime | None = None, rng_seed: int = 42) -> Non
                 )
             )
             conn.execute(insert(ticket_events), [dict(ticket_id=number, **e) for e in events])
+
+            # Most solved tickets, but not the very newest, have been rated
+            if solved and now - solved > timedelta(hours=2) and rating_rng.random() < 0.8:
+                score = rating_rng.choices([1, 2, 3, 4, 5], weights=[4, 6, 14, 34, 42])[0]
+                comment = rating_rng.choice(RATING_COMMENTS[score]) if rating_rng.random() < 0.6 else ""
+                conn.execute(
+                    insert(ratings).values(
+                        ticket_id=number, rating=score, comment=comment,
+                        created_at=iso(solved + timedelta(hours=rating_rng.uniform(0.5, 30))),
+                    )
+                )
 
 
 PRIORITY_CHANGES = {

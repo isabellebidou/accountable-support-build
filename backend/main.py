@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Engine, case, func, insert, or_, select
 
 from . import db, seed
-from .db import contacts, organizations, team_members, ticket_events, tickets
+from .db import contacts, organizations, ratings, team_members, ticket_events, tickets
 
 PRIORITY_RANK = case(
     *[(tickets.c.priority == p, i) for i, p in enumerate(db.PRIORITIES)], else_=-1
@@ -25,6 +25,7 @@ SORTS = {
     "status": STATUS_RANK,
     "assignee": func.lower(func.coalesce(team_members.c.name, "")),
     "created": tickets.c.created_at,
+    "rating": func.coalesce(ratings.c.rating, 0),
 }
 
 
@@ -62,12 +63,15 @@ TICKET_COLUMNS = [
     organizations.c.name.label("organization"),
     tickets.c.assignee_id,
     team_members.c.name.label("assignee"),
+    ratings.c.rating,
+    ratings.c.comment.label("rating_comment"),
 ]
 
 TICKET_FROM = (
     tickets.join(contacts, tickets.c.contact_id == contacts.c.id)
     .join(organizations, contacts.c.organization_id == organizations.c.id)
     .outerjoin(team_members, tickets.c.assignee_id == team_members.c.id)
+    .outerjoin(ratings, ratings.c.ticket_id == tickets.c.id)
 )
 
 
@@ -200,3 +204,60 @@ def create_ticket(body: NewTicket, engine: EngineDep):
             select(*TICKET_COLUMNS).select_from(TICKET_FROM).where(tickets.c.id == number)
         ).first()
     return ticket_row(row)
+
+
+# Satisfaction page. The customer opens /satisfaction/<ticket number>. There is
+# no sign-in in this version, so the ticket number is the whole link.
+
+
+class NewRating(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=2000)
+
+    @field_validator("comment")
+    @classmethod
+    def trim(cls, v: str) -> str:
+        return v.strip()
+
+
+def satisfaction_view(conn, number: int) -> dict:
+    row = conn.execute(
+        select(
+            tickets.c.id, tickets.c.subject, tickets.c.status, tickets.c.solved_at,
+            contacts.c.name.label("customer"), ratings.c.rating,
+            ratings.c.comment, ratings.c.created_at.label("rated_at"),
+        )
+        .select_from(
+            tickets.join(contacts, tickets.c.contact_id == contacts.c.id).outerjoin(
+                ratings, ratings.c.ticket_id == tickets.c.id
+            )
+        )
+        .where(tickets.c.id == number)
+    ).first()
+    if row is None:
+        raise HTTPException(404, "Ticket not found")
+    m = dict(row._mapping)
+    m["number"] = m.pop("id")
+    m["solved"] = m["status"] == "Solved"
+    return m
+
+
+@app.get("/api/satisfaction/{number}")
+def get_satisfaction(number: int, engine: EngineDep):
+    with engine.connect() as conn:
+        return satisfaction_view(conn, number)
+
+
+@app.post("/api/satisfaction/{number}", status_code=201)
+def rate_ticket(number: int, body: NewRating, engine: EngineDep):
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with engine.begin() as conn:
+        view = satisfaction_view(conn, number)
+        if not view["solved"]:
+            raise HTTPException(409, "This ticket is not solved yet")
+        if view["rating"] is not None:
+            raise HTTPException(409, "This ticket has already been rated")
+        conn.execute(
+            insert(ratings).values(ticket_id=number, rating=body.rating, comment=body.comment, created_at=now)
+        )
+        return satisfaction_view(conn, number)

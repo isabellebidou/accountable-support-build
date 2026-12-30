@@ -189,3 +189,13 @@ INTERNAL_NOTES = [
     "Needs a second pair of eyes before we close this.",
     "Waiting for the supplier to confirm the fix.",
 ]
+
+
+# Comments customers leave with a rating, by score
+RATING_COMMENTS = {
+    1: ["Still not fixed and nobody got back to me.", "Took far too long and the problem came back."],
+    2: ["It got sorted in the end, but the wait was long.", "Slow to reply and I had to chase twice."],
+    3: ["Fixed, though it took a few messages to get there.", "Fine. A bit slower than I hoped."],
+    4: ["Quick and friendly, thank you.", "Clear answer and it works now.", "Good service."],
+    5: ["Fixed within the hour. Brilliant.", "Exactly what we needed, thank you.", "Very clear and patient. Great help.", "Fast, polite and it has stayed fixed."],
+}

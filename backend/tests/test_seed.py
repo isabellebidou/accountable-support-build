@@ -62,3 +62,14 @@ def test_reseed_replaces_data(engine):
     with engine.connect() as conn:
         assert conn.execute(select(tickets.c.subject).where(tickets.c.id == 1001)).scalar_one() != "Changed"
     assert count(engine, tickets) == 150
+
+
+def test_most_solved_tickets_are_rated(engine):
+    from backend.db import ratings
+
+    solved = count(engine, tickets, tickets.c.status == "Solved")
+    rated = count(engine, ratings)
+    assert 0.6 * solved < rated <= solved
+    with engine.connect() as conn:
+        scores = {r.rating for r in conn.execute(select(ratings))}
+    assert scores <= {1, 2, 3, 4, 5} and len(scores) >= 4
