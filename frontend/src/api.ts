@@ -67,3 +67,22 @@ export async function createTicket(ticket: NewTicket): Promise<Ticket> {
     }),
   );
 }
+
+export type Dashboard = {
+  totals: { tickets: number; open: number; solved: number; breached: number };
+  volume_by_week: { week: string; tickets: number }[];
+  response_times: {
+    priority: string;
+    median_first_reply_hours: number | null;
+    median_solve_hours: number | null;
+    first_reply_target_hours: number;
+    solve_target_hours: number;
+  }[];
+  breaches: { priority: string; first_reply: number; solve: number; tickets: number }[];
+  /** Null until customer ratings exist (feature 5). */
+  satisfaction: { week: string; average: number; ratings: number }[] | null;
+};
+
+export async function getDashboard(): Promise<Dashboard> {
+  return json(await fetch("/api/dashboard"));
+}

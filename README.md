@@ -21,6 +21,7 @@ What it does so far:
 - Filter by status, priority, customer organization and assignee.
 - Sort by any column. Click a heading again to reverse it.
 - Add a new ticket with the **New ticket** button.
+- The **Dashboard** page shows ticket volume by week (line chart), median time to first reply and to solve by priority (bar chart) and SLA breaches by priority (bar chart), worked out from the tickets in the database. The satisfaction chart shows a placeholder until ratings exist.
 
 The data is kept in `data/support.db`, created on the first start. Changes stay after a refresh and a restart.
 
