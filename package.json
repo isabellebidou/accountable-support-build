@@ -1,0 +1,21 @@
+{
+  "name": "accountable-support",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "seed": "node scripts/seed.mjs",
+    "test": "npm run check:quick && npm run test:e2e",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "check:quick": "npm run typecheck -w frontend && npm run test -w frontend && uv run pytest -q"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
