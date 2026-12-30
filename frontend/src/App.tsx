@@ -1,11 +1,22 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import ArticlePage from "./pages/ArticlePage";
 import Dashboard from "./pages/Dashboard";
+import Satisfaction from "./pages/Satisfaction";
 import KnowledgeBase from "./pages/KnowledgeBase";
 import TicketDetail from "./pages/TicketDetail";
 import TicketList from "./pages/TicketList";
 
 export default function App() {
+  return (
+    <Routes>
+      {/* The customer's page has no team navigation */}
+      <Route path="/satisfaction/:number" element={<Satisfaction />} />
+      <Route path="*" element={<TeamApp />} />
+    </Routes>
+  );
+}
+
+function TeamApp() {
   return (
     <div className="shell">
       <aside className="sidebar">

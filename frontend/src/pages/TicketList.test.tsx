@@ -16,6 +16,7 @@ const ticket = (number: number, subject: string) => ({
   number, subject, priority: "High", status: "Open", created_at: "2026-06-01T09:00:00+00:00",
   first_answered_at: null, solved_at: null, contact_id: 5, customer: "Sam Carter",
   organization_id: 1, organization: "Harbor & Pine", assignee_id: null, assignee: null,
+  rating: null as number | null, rating_comment: null as string | null,
   sla: {
     first_reply: { due_at: "x", state: "breached", seconds_left: null, seconds_over: 5400 },
     solve: { due_at: "x", state: "due_soon", seconds_left: 1800, seconds_over: null },

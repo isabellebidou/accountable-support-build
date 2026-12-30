@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { addEvent, changeTicket, getMeta, getTicket, Meta, TicketChanges, TicketDetail as Detail, TicketEvent } from "../api";
+import { Stars } from "../components/RatingCell";
 import ArticlePicker from "../components/ArticlePicker";
 import { PriorityPill, SlaBadge, StatusPill } from "../components/Pill";
 import { formatCreated } from "../format";
@@ -199,6 +200,31 @@ export default function TicketDetail() {
             <dd>{ticket.first_answered_at ? formatCreated(ticket.first_answered_at) : <span className="muted">Not yet</span>}</dd>
             <dt>Solved</dt>
             <dd>{ticket.solved_at ? formatCreated(ticket.solved_at) : <span className="muted">Not yet</span>}</dd>
+            {(ticket.rating || ticket.status === "Solved") && (
+              <>
+                <dt>Customer rating</dt>
+                <dd>
+                  {ticket.rating ? (
+                    <>
+                      <Stars value={ticket.rating} /> <span className="mono">{ticket.rating} out of 5</span>
+                      {ticket.rating_comment && <div className="rating-comment">{ticket.rating_comment}</div>}
+                    </>
+                  ) : (
+                    <span className="muted">Not rated yet</span>
+                  )}
+                </dd>
+              </>
+            )}
+            {ticket.status === "Solved" && (
+              <>
+                <dt>Satisfaction page</dt>
+                <dd>
+                  <Link to={`/satisfaction/${ticket.number}`} target="_blank" rel="noreferrer" className="survey-link">
+                    {window.location.origin}/satisfaction/{ticket.number}
+                  </Link>
+                </dd>
+              </>
+            )}
           </dl>
         </aside>
       </div>

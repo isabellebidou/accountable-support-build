@@ -174,3 +174,46 @@ def test_unassign_and_validation(client):
     assert client.patch(f"/api/tickets/{number}", json={"priority": "Huge"}).status_code == 422
     assert client.patch(f"/api/tickets/{number}", json={"assignee_id": 999}).status_code == 422
     assert client.patch("/api/tickets/999999", json={"status": "Open"}).status_code == 404
+
+
+def _ticket(client, solved: bool, rated: bool | None = None):
+    rows = client.get("/api/tickets", params={"status": "Solved" if solved else "Open"}).json()["tickets"]
+    for t in rows:
+        if rated is None or (t["rating"] is not None) == rated:
+            return t
+    raise AssertionError("no matching ticket")
+
+
+def test_list_shows_ratings(client):
+    rows = client.get("/api/tickets", params={"status": "Solved"}).json()["tickets"]
+    assert any(t["rating"] for t in rows)
+    assert all(t["rating"] is None or 1 <= t["rating"] <= 5 for t in rows)
+    assert all(t["rating"] is None for t in client.get("/api/tickets", params={"status": "Open"}).json()["tickets"])
+
+
+def test_sort_by_rating(client):
+    rows = client.get("/api/tickets", params={"sort": "rating", "dir": "desc"}).json()["tickets"]
+    scores = [t["rating"] or 0 for t in rows]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_rate_a_solved_ticket(client):
+    t = _ticket(client, solved=True, rated=False)
+    page = client.get(f"/api/satisfaction/{t['number']}").json()
+    assert page["solved"] and page["rating"] is None
+    r = client.post(f"/api/satisfaction/{t['number']}", json={"rating": 4, "comment": "  Thanks  "})
+    assert r.status_code == 201
+    assert r.json()["rating"] == 4 and r.json()["comment"] == "Thanks"
+    listed = [x for x in client.get("/api/tickets", params={"q": str(t["number"])}).json()["tickets"] if x["number"] == t["number"]][0]
+    assert listed["rating"] == 4 and listed["rating_comment"] == "Thanks"
+
+
+def test_cannot_rate_twice_or_before_solved_or_out_of_range(client):
+    rated = _ticket(client, solved=True, rated=True)
+    assert client.post(f"/api/satisfaction/{rated['number']}", json={"rating": 5}).status_code == 409
+    open_ticket = _ticket(client, solved=False)
+    assert client.post(f"/api/satisfaction/{open_ticket['number']}", json={"rating": 5}).status_code == 409
+    unrated = _ticket(client, solved=True, rated=False)
+    for bad in (0, 6):
+        assert client.post(f"/api/satisfaction/{unrated['number']}", json={"rating": bad}).status_code == 422
+    assert client.get("/api/satisfaction/999999").status_code == 404

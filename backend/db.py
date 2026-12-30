@@ -81,6 +81,16 @@ ticket_events = Table(
     Column("created_at", String, nullable=False),
 )
 
+# One rating per solved ticket, from 1 to 5, with an optional comment.
+ratings = Table(
+    "ratings",
+    metadata,
+    Column("ticket_id", Integer, ForeignKey("tickets.id"), primary_key=True),
+    Column("rating", Integer, nullable=False),
+    Column("comment", Text, nullable=False, default=""),
+    Column("created_at", String, nullable=False),
+)
+
 # Knowledge base articles. The body is plain text; blank lines separate paragraphs.
 articles = Table(
     "articles",

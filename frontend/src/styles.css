@@ -138,6 +138,30 @@ tr.clickable { cursor: pointer; }
 .side dl { margin: 4px 0 0; display: grid; gap: 4px; }
 .side dt { font-size: 12px; color: var(--muted); margin-top: 8px; }
 .side dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Ratings and the customer's satisfaction page */
+.stars { color: var(--marigold-text); letter-spacing: 1px; white-space: nowrap; }
+.stars-off { color: var(--sea-mist); }
+.rating-cell { min-width: 150px; }
+.rating-comment { color: var(--muted); font-size: 13px; max-width: 260px; margin-top: 2px; }
+.survey-link { color: var(--cerulean); font-size: 13px; white-space: nowrap; }
+.survey-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.survey-card { width: min(560px, 100%); padding: 32px; }
+.survey-brand { margin-bottom: 24px; }
+.survey-card h1 { margin: 0 0 4px; }
+.survey-card form { margin-top: 0; }
+.scale { border: 0; padding: 0; margin: 20px 0 4px; }
+.scale legend { font-weight: 500; font-size: 14px; margin-bottom: 10px; padding: 0; }
+.scale-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.scale-option { position: relative; display: grid; justify-items: center; gap: 2px; padding: 12px 4px; border-radius: 14px; background: var(--page); cursor: pointer; font-weight: 500; }
+.scale-option input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.scale-option .mono { font-size: 22px; }
+.scale-word { font-size: 12px; color: var(--muted); }
+.scale-option.selected { background: var(--sea-green); color: var(--midnight); }
+.scale-option.selected .scale-word { color: var(--midnight); }
+.scale-option:has(input:focus-visible) { outline: 2px solid var(--cerulean); outline-offset: 2px; }
+.survey-score { font-size: 20px; font-weight: 600; margin: 16px 0 8px; }
+.survey-quote { margin: 0; padding: 14px 18px; background: var(--page); border-radius: 14px; font-family: "Instrument Serif", serif; font-size: 20px; }
 .pill.sla-flag { background: var(--raspberry); color: #fff; }
 .pill.sla-flag.soon { background: var(--marigold); color: var(--midnight); }
 .sla-panel { margin: 4px 0 16px; }

@@ -125,3 +125,46 @@ test("opens a ticket from the list, replies, and the change is still there after
   await expect(page.getByText("First answered").locator("xpath=following-sibling::dd[1]")).not.toHaveText("Not yet");
   await expect(page.getByText(/changed Status from/)).toBeVisible();
 });
+
+test("a customer rates a solved ticket and the rating shows in the list", async ({ page }) => {
+  await page.goto("/tickets");
+  await page.getByLabel("Status").selectOption("Solved");
+  const link = page.getByRole("link", { name: /Satisfaction page/ }).first();
+  await expect(link).toBeVisible();
+  const href = await link.getAttribute("href");
+  const number = href!.split("/").pop()!;
+
+  await page.goto(href!);
+  await expect(page.getByRole("heading", { name: "How did we do?" })).toBeVisible();
+  await page.getByLabel(/^5/).check({ force: true });
+  await page.getByLabel(/Comment/).fill("Sorted in minutes");
+  await page.getByRole("button", { name: "Send rating" }).click();
+  await expect(page.getByRole("status")).toContainText("5 out of 5");
+
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("5 out of 5");
+
+  await page.goto("/tickets");
+  await page.getByLabel("Search subjects and customers").fill(number);
+  const row = page.locator("tbody tr", { hasText: `#${number}` });
+  await expect(row).toContainText("Sorted in minutes");
+});
+
+test("a solved ticket shows its satisfaction link, and the rating after the customer sends it", async ({ page }) => {
+  await page.goto("/tickets");
+  await page.getByLabel("Status").selectOption("Solved");
+  await page.locator("tbody tr").first().locator("a.ticket-link").first().click();
+  await expect(page.getByText("Customer rating")).toBeVisible();
+  const link = page.getByRole("link", { name: /\/satisfaction\/\d+$/ });
+  await expect(link).toBeVisible();
+  const href = await link.getAttribute("href");
+  await page.goto(href!);
+  const unrated = await page.getByRole("button", { name: "Send rating" }).count();
+  if (unrated) {
+    await page.getByLabel(/^3/).check({ force: true });
+    await page.getByRole("button", { name: "Send rating" }).click();
+  }
+  await expect(page.getByRole("status")).toContainText("out of 5");
+  await page.goto(`/tickets/${href!.split("/").pop()}`);
+  await expect(page.getByText(/\d out of 5/)).toBeVisible();
+});

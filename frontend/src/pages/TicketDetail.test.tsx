@@ -123,6 +123,16 @@ test("says when the ticket does not exist", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("That ticket does not exist.");
 });
 
+test("shows the satisfaction link and the rating on a solved ticket", async () => {
+  mockApi();
+  renderAt("/tickets/1002");
+  await screen.findByText("Booking page slow");
+  expect(screen.queryByText("Customer rating")).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("Status"), "Solved");
+  expect(await screen.findByText("Not rated yet")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /\/satisfaction\/1002$/ })).toHaveAttribute("href", "/satisfaction/1002");
+});
+
 test("searches the knowledge base and links an article to the ticket", async () => {
   const calls = mockApi();
   renderAt("/tickets/1002");
