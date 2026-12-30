@@ -21,6 +21,8 @@ What it does so far:
 - Filter by status, priority, customer organization and assignee.
 - Sort by any column. Click a heading again to reverse it.
 - Add a new ticket with the **New ticket** button.
+- The **Knowledge base** page has about 15 help articles. Search them, filter by category, write a new article or edit one. An article shows the tickets linked to it.
+- Linking an article to a ticket is available in the API (`/api/tickets/{number}/articles`) and as a component, ready for the ticket page once ticket detail is merged.
 
 The data is kept in `data/support.db`, created on the first start. Changes stay after a refresh and a restart.
 

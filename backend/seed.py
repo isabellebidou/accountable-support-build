@@ -11,7 +11,8 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import Engine, delete, insert
 
 from . import db
-from .db import contacts, organizations, team_members, ticket_events, tickets
+from .db import article_tickets, articles, contacts, organizations, team_members, ticket_events, tickets
+from .seed_articles import ARTICLES
 from .seed_data import EXTRA_CONTACTS, INTERNAL_NOTES, ORGANIZATIONS, TEAM, TOPICS
 
 TICKET_COUNT = 150
@@ -45,7 +46,7 @@ def seed(engine: Engine, now: datetime | None = None, rng_seed: int = 42) -> Non
     db.create_tables(engine)
 
     with engine.begin() as conn:
-        for table in (ticket_events, tickets, contacts, organizations, team_members):
+        for table in (article_tickets, articles, ticket_events, tickets, contacts, organizations, team_members):
             conn.execute(delete(table))
 
         team_ids = []
@@ -77,6 +78,7 @@ def seed(engine: Engine, now: datetime | None = None, rng_seed: int = 42) -> Non
         ages[-6:] = [0.4, 1.5, 3.2, 6.5, 13, 20]
         ages.sort(reverse=True)
 
+        subjects: dict[str, list[int]] = {}
         for n, age_hours in enumerate(ages):
             number = FIRST_TICKET_NUMBER + n
             created = now - timedelta(hours=age_hours)
@@ -161,6 +163,30 @@ def seed(engine: Engine, now: datetime | None = None, rng_seed: int = 42) -> Non
                 )
             )
             conn.execute(insert(ticket_events), [dict(ticket_id=number, **e) for e in events])
+            subjects.setdefault(subject, []).append(number)
+
+        seed_articles(conn, subjects, now, rng)
+
+
+def seed_articles(conn, subjects: dict[str, list[int]], now: datetime, rng: random.Random) -> None:
+    """Add the sample articles and link them to some of the tickets on the same topic."""
+    for i, (title, category, body, topic_subjects) in enumerate(ARTICLES):
+        written = now - timedelta(days=DAYS - 3 - i * 5)
+        updated = written + timedelta(days=rng.choice([0, 0, 9, 21])) if i % 3 else written
+        article_id = conn.execute(
+            insert(articles).values(
+                title=title, category=category, body=body,
+                created_at=iso(written), updated_at=iso(min(updated, now)),
+            )
+        ).inserted_primary_key[0]
+        candidates = [n for s in topic_subjects for n in subjects.get(s, [])]
+        linked = {n for n in candidates if rng.random() < 0.6}
+        if candidates and not linked:
+            linked = {candidates[0]}
+        if linked:
+            conn.execute(
+                insert(article_tickets), [dict(article_id=article_id, ticket_id=n) for n in sorted(linked)]
+            )
 
 
 PRIORITY_CHANGES = {
