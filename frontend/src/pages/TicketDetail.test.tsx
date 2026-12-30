@@ -18,6 +18,11 @@ function makeTicket(assignee: boolean) {
     created_at: "2026-06-01T09:00:00+00:00", first_answered_at: null, solved_at: null,
     contact_id: 5, customer: "Sam Carter", organization_id: 1, organization: "Harbor & Pine",
     assignee_id: assignee ? 1 : null, assignee: assignee ? "Dev Menon" : null,
+    sla: {
+      first_reply: { due_at: "x", state: "breached", seconds_left: null, seconds_over: 5400 },
+      solve: { due_at: "x", state: "on_track", seconds_left: 7200, seconds_over: null },
+      breached: true, due_soon: false,
+    },
     customer_email: "sam@harborpine.example", customer_job_title: "Owner",
     events: [
       { id: 1, ticket_id: 1002, kind: "customer", author: "Sam Carter", body: "The page takes ages.", field: null, old_value: null, new_value: null, created_at: "2026-06-01T09:00:00+00:00" },
@@ -67,6 +72,15 @@ test("shows the conversation oldest first, with notes and changes", async () => 
   expect(items[0]).toHaveTextContent("The page takes ages.");
   expect(items[1]).toHaveAttribute("data-kind", "note");
   expect(items[2]).toHaveTextContent("changed Status from New to Open");
+});
+
+test("shows the response targets and the breached flag", async () => {
+  mockApi();
+  renderAt("/tickets/1002");
+  expect(await screen.findByText("Breached")).toBeInTheDocument();
+  const targets = screen.getByLabelText("Response targets");
+  expect(within(targets).getByText(/Breached 1 h 30 min ago/)).toBeInTheDocument();
+  expect(within(targets).getByText(/2 h left/)).toBeInTheDocument();
 });
 
 test("sends a reply and shows it", async () => {
