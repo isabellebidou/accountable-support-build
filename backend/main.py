@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Engine, case, func, insert, or_, select, update
 
-from . import db, seed
+from . import dashboard, db, seed
 from .db import contacts, organizations, ratings, team_members, ticket_events, tickets
 
 PRIORITY_RANK = case(
@@ -99,6 +99,11 @@ def meta(engine: EngineDep):
         "contacts": [dict(c) for c in people],
         "team": [dict(t) for t in team],
     }
+
+
+@app.get("/api/dashboard")
+def get_dashboard(engine: EngineDep):
+    return dashboard.build(engine)
 
 
 @app.get("/api/tickets")
