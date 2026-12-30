@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Engine, case, func, insert, or_, select, update
 
-from . import dashboard, db, seed, sla
+from . import dashboard, db, knowledge, seed, sla
 from .db import contacts, organizations, team_members, ticket_events, tickets
 
 PRIORITY_RANK = case(
@@ -40,6 +40,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Accountable Support", lifespan=lifespan)
+app.include_router(knowledge.router)
 
 
 def get_engine() -> Engine:

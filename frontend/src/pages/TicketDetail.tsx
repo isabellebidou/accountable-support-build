@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { addEvent, changeTicket, getMeta, getTicket, Meta, TicketChanges, TicketDetail as Detail, TicketEvent } from "../api";
+import ArticlePicker from "../components/ArticlePicker";
 import { PriorityPill, SlaBadge, StatusPill } from "../components/Pill";
 import { formatCreated } from "../format";
 
@@ -157,6 +158,8 @@ export default function TicketDetail() {
               </div>
             </form>
           </section>
+
+          <ArticlePicker ticketNumber={number} />
         </div>
 
         <aside className="panel side" aria-label="Ticket details">

@@ -81,6 +81,26 @@ ticket_events = Table(
     Column("created_at", String, nullable=False),
 )
 
+# Knowledge base articles. The body is plain text; blank lines separate paragraphs.
+articles = Table(
+    "articles",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("title", String, nullable=False),
+    Column("category", String, nullable=False),
+    Column("body", Text, nullable=False),
+    Column("created_at", String, nullable=False),
+    Column("updated_at", String, nullable=False),
+)
+
+# Which articles are linked to which tickets (many to many).
+article_tickets = Table(
+    "article_tickets",
+    metadata,
+    Column("article_id", Integer, ForeignKey("articles.id"), primary_key=True),
+    Column("ticket_id", Integer, ForeignKey("tickets.id"), primary_key=True),
+)
+
 
 def database_path() -> str:
     return os.environ.get("SUPPORT_DB") or str(ROOT / "data" / "support.db")
