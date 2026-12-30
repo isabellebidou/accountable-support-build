@@ -98,3 +98,79 @@ def test_new_ticket_starts_on_track(client):
     cid = client.get("/api/meta").json()["contacts"][0]["id"]
     t = client.post("/api/tickets", json={"subject": "x", "contact_id": cid, "priority": "Urgent", "message": "m"}).json()
     assert t["sla"]["first_reply"]["state"] == "on_track" and not t["sla"]["breached"]
+
+
+def _new_ticket(client, assignee=True):
+    meta = client.get("/api/meta").json()
+    r = client.post(
+        "/api/tickets",
+        json={"subject": "Detail test", "contact_id": meta["contacts"][0]["id"], "priority": "Normal",
+              "assignee_id": meta["team"][0]["id"] if assignee else None, "message": "Help please."},
+    )
+    return r.json()["number"], meta
+
+
+def test_ticket_detail_oldest_first(client):
+    d = client.get("/api/tickets/1001").json()
+    assert d["number"] == 1001 and d["customer_email"].endswith(".example")
+    times = [e["created_at"] for e in d["events"]]
+    assert d["events"][0]["kind"] == "customer" and times == sorted(times)
+    assert client.get("/api/tickets/999999").status_code == 404
+
+
+def test_reply_sets_first_answered_but_note_does_not(client):
+    number, meta = _new_ticket(client)
+    d = client.post(f"/api/tickets/{number}/events", json={"kind": "note", "body": "Check the router"}).json()
+    assert d["first_answered_at"] is None
+    assert d["events"][-1]["kind"] == "note" and d["events"][-1]["author"] == meta["team"][0]["name"]
+    d = client.post(f"/api/tickets/{number}/events", json={"kind": "reply", "body": " On it "}).json()
+    first = d["first_answered_at"]
+    assert first and d["events"][-1]["body"] == "On it"
+    d = client.post(f"/api/tickets/{number}/events", json={"kind": "reply", "body": "Again"}).json()
+    assert d["first_answered_at"] == first
+
+
+def test_customer_answer_is_written_as_customer(client):
+    number, _ = _new_ticket(client, assignee=False)
+    d = client.post(f"/api/tickets/{number}/events", json={"kind": "customer", "body": "Still broken"}).json()
+    assert d["events"][-1]["author"] == d["customer"] and d["first_answered_at"] is None
+
+
+def test_reply_needs_assignee_and_text(client):
+    number, _ = _new_ticket(client, assignee=False)
+    assert client.post(f"/api/tickets/{number}/events", json={"kind": "reply", "body": "Hi"}).status_code == 422
+    number, _ = _new_ticket(client)
+    assert client.post(f"/api/tickets/{number}/events", json={"kind": "reply", "body": "  "}).status_code == 422
+    assert client.post(f"/api/tickets/{number}/events", json={"kind": "shout", "body": "x"}).status_code == 422
+    assert client.post("/api/tickets/999999/events", json={"kind": "note", "body": "x"}).status_code == 404
+
+
+def test_changes_are_recorded_and_persist(client):
+    number, meta = _new_ticket(client)
+    other = meta["team"][1]
+    d = client.patch(f"/api/tickets/{number}", json={"status": "Open", "priority": "Urgent", "assignee_id": other["id"]}).json()
+    assert (d["status"], d["priority"], d["assignee"]) == ("Open", "Urgent", other["name"])
+    changes = [(e["field"], e["old_value"], e["new_value"]) for e in d["events"] if e["kind"] == "change"]
+    assert changes == [("status", "New", "Open"), ("priority", "Normal", "Urgent"), ("assignee", meta["team"][0]["name"], other["name"])]
+    assert client.get(f"/api/tickets/{number}").json()["status"] == "Open"
+    # No change, no event
+    d = client.patch(f"/api/tickets/{number}", json={"status": "Open"}).json()
+    assert len([e for e in d["events"] if e["kind"] == "change"]) == 3
+
+
+def test_solving_and_reopening(client):
+    number, _ = _new_ticket(client)
+    d = client.patch(f"/api/tickets/{number}", json={"status": "Solved"}).json()
+    assert d["solved_at"]
+    d = client.patch(f"/api/tickets/{number}", json={"status": "Open"}).json()
+    assert d["solved_at"] is None
+
+
+def test_unassign_and_validation(client):
+    number, _ = _new_ticket(client)
+    d = client.patch(f"/api/tickets/{number}", json={"unassign": True}).json()
+    assert d["assignee"] is None and d["events"][-1]["new_value"] == "Nobody"
+    assert client.patch(f"/api/tickets/{number}", json={"status": "Bogus"}).status_code == 422
+    assert client.patch(f"/api/tickets/{number}", json={"priority": "Huge"}).status_code == 422
+    assert client.patch(f"/api/tickets/{number}", json={"assignee_id": 999}).status_code == 422
+    assert client.patch("/api/tickets/999999", json={"status": "Open"}).status_code == 404
