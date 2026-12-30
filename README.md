@@ -22,6 +22,7 @@ What it does so far:
 - Sort by any column. Click a heading again to reverse it.
 - Add a new ticket with the **New ticket** button.
 - The **Dashboard** page shows ticket volume by week (line chart), median time to first reply and to solve by priority (bar chart) and SLA breaches by priority (bar chart), worked out from the tickets in the database. The satisfaction chart shows a placeholder until ratings exist.
+- Click a row to open the ticket. It shows the conversation, oldest first, with internal notes (in yellow) and every change of status, priority or assignee. From there you can reply, add an internal note, record the customer's answer, and change the status, priority or assignee. Replies and notes are written as the assignee, so assign the ticket first. The first reply sets when the ticket was first answered; a note doesn't.
 
 The data is kept in `data/support.db`, created on the first start. Changes stay after a refresh and a restart.
 

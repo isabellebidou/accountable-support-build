@@ -6,7 +6,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import Engine, case, func, insert, or_, select
+from sqlalchemy import Engine, case, func, insert, or_, select, update
 
 from . import dashboard, db, seed
 from .db import contacts, organizations, team_members, ticket_events, tickets
@@ -205,3 +205,143 @@ def create_ticket(body: NewTicket, engine: EngineDep):
             select(*TICKET_COLUMNS).select_from(TICKET_FROM).where(tickets.c.id == number)
         ).first()
     return ticket_row(row)
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def load_ticket(conn, number: int):
+    row = conn.execute(
+        select(*TICKET_COLUMNS, contacts.c.email.label("customer_email"), contacts.c.job_title.label("customer_job_title"))
+        .select_from(TICKET_FROM)
+        .where(tickets.c.id == number)
+    ).first()
+    if row is None:
+        raise HTTPException(404, "Ticket not found")
+    return row
+
+
+def ticket_detail(conn, number: int) -> dict:
+    ticket = ticket_row(load_ticket(conn, number))
+    events = conn.execute(
+        select(ticket_events).where(ticket_events.c.ticket_id == number).order_by(ticket_events.c.created_at, ticket_events.c.id)
+    ).mappings().all()
+    ticket["events"] = [dict(e) for e in events]
+    return ticket
+
+
+@app.get("/api/tickets/{number}")
+def get_ticket(number: int, engine: EngineDep):
+    with engine.connect() as conn:
+        return ticket_detail(conn, number)
+
+
+class NewEvent(BaseModel):
+    kind: str  # "reply", "note" or "customer"
+    body: str
+
+    @field_validator("kind")
+    @classmethod
+    def known_kind(cls, v: str) -> str:
+        if v not in ("reply", "note", "customer"):
+            raise ValueError("unknown kind")
+        return v
+
+    @field_validator("body")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("must not be blank")
+        return v
+
+
+@app.post("/api/tickets/{number}/events", status_code=201)
+def add_event(number: int, body: NewEvent, engine: EngineDep):
+    now = now_iso()
+    with engine.begin() as conn:
+        t = load_ticket(conn, number)
+        if body.kind == "customer":
+            author = t.customer
+        elif t.assignee is None:
+            raise HTTPException(422, "Assign the ticket to someone first. Replies and notes are written as the assignee.")
+        else:
+            author = t.assignee
+        conn.execute(
+            insert(ticket_events).values(
+                ticket_id=number, kind=body.kind, author=author, body=body.body, created_at=now
+            )
+        )
+        # The first reply to the customer sets when the ticket was first answered; a note does not.
+        if body.kind == "reply" and t.first_answered_at is None:
+            conn.execute(update(tickets).where(tickets.c.id == number).values(first_answered_at=now))
+        return ticket_detail(conn, number)
+
+
+class TicketChanges(BaseModel):
+    status: str | None = None
+    priority: str | None = None
+    assignee_id: int | None = None
+    unassign: bool = False  # set to true to clear the assignee
+
+    @field_validator("status")
+    @classmethod
+    def known_status(cls, v):
+        if v is not None and v not in db.STATUSES:
+            raise ValueError("unknown status")
+        return v
+
+    @field_validator("priority")
+    @classmethod
+    def known_priority(cls, v):
+        if v is not None and v not in db.PRIORITIES:
+            raise ValueError("unknown priority")
+        return v
+
+
+@app.patch("/api/tickets/{number}")
+def change_ticket(number: int, body: TicketChanges, engine: EngineDep):
+    now = now_iso()
+    with engine.begin() as conn:
+        t = load_ticket(conn, number)
+        values: dict = {}
+        changes: list[tuple[str, str, str]] = []  # field, old, new
+
+        if body.status is not None and body.status != t.status:
+            values["status"] = body.status
+            changes.append(("status", t.status, body.status))
+            if body.status == "Solved":
+                values["solved_at"] = now
+            elif t.status == "Solved":
+                values["solved_at"] = None  # reopened
+
+        if body.priority is not None and body.priority != t.priority:
+            values["priority"] = body.priority
+            changes.append(("priority", t.priority, body.priority))
+
+        new_assignee = t.assignee_id
+        new_assignee_name = t.assignee
+        if body.unassign:
+            new_assignee, new_assignee_name = None, None
+        elif body.assignee_id is not None:
+            member = conn.execute(select(team_members).where(team_members.c.id == body.assignee_id)).first()
+            if member is None:
+                raise HTTPException(422, "Unknown assignee")
+            new_assignee, new_assignee_name = member.id, member.name
+        if new_assignee != t.assignee_id:
+            values["assignee_id"] = new_assignee
+            changes.append(("assignee", t.assignee or "Nobody", new_assignee_name or "Nobody"))
+
+        if values:
+            conn.execute(update(tickets).where(tickets.c.id == number).values(**values))
+            # Written as the assignee, or as "Team" while nobody has the ticket
+            author = new_assignee_name or "Team"
+            for field, old, new in changes:
+                conn.execute(
+                    insert(ticket_events).values(
+                        ticket_id=number, kind="change", author=author, body="", field=field,
+                        old_value=old, new_value=new, created_at=now,
+                    )
+                )
+        return ticket_detail(conn, number)
