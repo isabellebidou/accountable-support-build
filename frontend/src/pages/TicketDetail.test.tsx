@@ -48,6 +48,11 @@ function mockApi(assignee = true) {
         return ok(t);
       }
       if (url === "/api/tickets/1002" && init?.method === "PATCH") return ok({ ...makeTicket(assignee), status: "Solved" });
+      if (url === "/api/tickets/1002/articles" && init?.method === "POST")
+        return ok({ articles: [{ id: 2, title: "Backups", category: "Backups", excerpt: "", updated_at: "2026-06-01T09:00:00+00:00" }] });
+      if (url === "/api/tickets/1002/articles") return ok({ articles: [] });
+      if (url.startsWith("/api/articles?"))
+        return ok({ articles: [{ id: 2, title: "Backups", category: "Backups", excerpt: "", updated_at: "2026-06-01T09:00:00+00:00" }], categories: [], total: 1 });
       return { ok: false, status: 404, json: async () => ({ detail: "Ticket not found" }) };
     }),
   );
@@ -126,4 +131,15 @@ test("shows the satisfaction link and the rating on a solved ticket", async () =
   await userEvent.selectOptions(screen.getByLabelText("Status"), "Solved");
   expect(await screen.findByText("Not rated yet")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /\/satisfaction\/1002$/ })).toHaveAttribute("href", "/satisfaction/1002");
+});
+
+test("searches the knowledge base and links an article to the ticket", async () => {
+  const calls = mockApi();
+  renderAt("/tickets/1002");
+  await screen.findByRole("heading", { name: "Booking page slow" });
+  expect(await screen.findByText("No articles linked yet.")).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText("Search articles to link"), "backup");
+  await userEvent.click(await screen.findByRole("button", { name: "Link Backups" }));
+  expect(await screen.findByRole("link", { name: "Backups" })).toBeInTheDocument();
+  expect(calls.some((c) => c.method === "POST" && c.url === "/api/tickets/1002/articles")).toBe(true);
 });
