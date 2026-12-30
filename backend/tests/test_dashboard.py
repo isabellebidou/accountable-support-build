@@ -25,6 +25,7 @@ def add(engine, priority, created, answered=None, solved=None, status="Open"):
 
 def empty_engine(engine):
     with engine.begin() as conn:
+        conn.execute(delete(db.ratings))
         conn.execute(delete(db.ticket_events))
         conn.execute(delete(tickets))
     return engine
