@@ -1,3 +1,17 @@
+export type SlaTarget = {
+  due_at: string;
+  state: "on_track" | "due_soon" | "breached" | "met" | "missed";
+  seconds_left: number | null;
+  seconds_over: number | null;
+};
+
+export type Sla = {
+  first_reply: SlaTarget;
+  solve: SlaTarget;
+  breached: boolean;
+  due_soon: boolean;
+};
+
 export type Ticket = {
   number: number;
   subject: string;
@@ -12,6 +26,7 @@ export type Ticket = {
   organization: string;
   assignee_id: number | null;
   assignee: string | null;
+  sla: Sla;
 };
 
 export type Meta = {
@@ -28,6 +43,7 @@ export type Filters = {
   priority: string;
   organization_id: string;
   assignee: string;
+  sla: string;
 };
 
 export type Sort = { column: string; dir: "asc" | "desc" };

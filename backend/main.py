@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Engine, case, func, insert, or_, select, update
 
-from . import dashboard, db, knowledge, seed
+from . import dashboard, db, knowledge, seed, sla
 from .db import contacts, organizations, team_members, ticket_events, tickets
 
 PRIORITY_RANK = case(
@@ -75,6 +75,7 @@ TICKET_FROM = (
 def ticket_row(row) -> dict:
     m = dict(row._mapping)
     m["number"] = m.pop("id")
+    m["sla"] = sla.sla_for(m)
     return m
 
 
@@ -111,6 +112,7 @@ def list_tickets(
     priority: str = "",
     organization_id: int | None = None,
     assignee: str = "",  # a team member's id, or "none" for unassigned
+    sla_state: Annotated[str, Query(alias="sla")] = "",  # "breached" for tickets past a target
     sort: str = "number",
     direction: Annotated[str, Query(alias="dir")] = "desc",
 ):
@@ -144,6 +146,9 @@ def list_tickets(
         except ValueError:
             raise HTTPException(422, "assignee must be an id or none")
 
+    if sla_state not in ("", "breached"):
+        raise HTTPException(422, "sla must be breached")
+
     order = SORTS[sort]
     order = order.desc() if direction == "desc" else order.asc()
     stmt = (
@@ -154,6 +159,8 @@ def list_tickets(
     )
     with engine.connect() as conn:
         rows = [ticket_row(r) for r in conn.execute(stmt)]
+    if sla_state == "breached":
+        rows = [r for r in rows if r["sla"]["breached"]]
     return {"tickets": rows, "total": len(rows)}
 
 

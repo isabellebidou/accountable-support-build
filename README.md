@@ -20,6 +20,7 @@ What it does so far:
 - Search by subject, customer, organization or ticket number.
 - Filter by status, priority, customer organization and assignee.
 - Sort by any column. Click a heading again to reverse it.
+- Each ticket shows the time left on its first reply and solve targets (Urgent 1 hour and 4 hours, High 4 hours and 1 day, Normal 8 hours and 3 days, Low 1 day and 1 week). A target with under a quarter of its time left is marked, and a missed one is flagged as breached. The **SLA** filter shows breached tickets only. The ticket page shows both targets and a Breached or Close to target flag.
 - Add a new ticket with the **New ticket** button.
 - The **Knowledge base** page has about 15 help articles. Search them, filter by category, write a new article or edit one. An article shows the tickets linked to it.
 - On a ticket, the **Knowledge base articles** panel searches the articles and links one, which then shows on the ticket. Unlink removes it.

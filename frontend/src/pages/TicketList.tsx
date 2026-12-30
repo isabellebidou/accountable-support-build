@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Filters, getMeta, getTickets, Meta, Sort, Ticket } from "../api";
 import NewTicketDialog from "../components/NewTicketDialog";
-import { PriorityPill, StatusPill } from "../components/Pill";
+import { PriorityPill, SlaBadge, StatusPill } from "../components/Pill";
 import { formatCreated } from "../format";
 
-const EMPTY: Filters = { q: "", status: "", priority: "", organization_id: "", assignee: "" };
+const EMPTY: Filters = { q: "", status: "", priority: "", organization_id: "", assignee: "", sla: "" };
 
 const COLUMNS: { key: string; label: string }[] = [
   { key: "number", label: "No." },
@@ -109,6 +109,10 @@ export default function TicketList() {
           <option value="">All organizations</option>
           {meta?.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>
+        <select aria-label="SLA" value={filters.sla} onChange={set("sla")}>
+          <option value="">All tickets</option>
+          <option value="breached">Breached only</option>
+        </select>
         <select aria-label="Assignee" value={filters.assignee} onChange={set("assignee")}>
           <option value="">Everyone</option>
           <option value="none">Nobody yet</option>
@@ -145,6 +149,7 @@ export default function TicketList() {
                   </button>
                 </th>
               ))}
+              <th><span className="sort static">Time left</span></th>
             </tr>
           </thead>
           <tbody>
@@ -158,6 +163,10 @@ export default function TicketList() {
                 <td><StatusPill status={t.status} /></td>
                 <td>{t.assignee ?? <span className="muted">Nobody yet</span>}</td>
                 <td className="mono">{formatCreated(t.created_at)}</td>
+                <td className="sla-cell">
+                  <SlaBadge label="Reply" target={t.sla.first_reply} />
+                  <SlaBadge label="Solve" target={t.sla.solve} />
+                </td>
               </tr>
             ))}
           </tbody>
