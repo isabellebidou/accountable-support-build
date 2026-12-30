@@ -40,7 +40,10 @@ def test_endpoint_matches_the_database(client):
     # three months of sample data fits inside the weeks shown
     assert sum(w["tickets"] for w in d["volume_by_week"]) == 150
     assert [r["priority"] for r in d["response_times"]] == ["Low", "Normal", "High", "Urgent"]
-    assert d["satisfaction"] is None
+    # the dashboard counts breaches the same way as the ticket list
+    listed = client.get("/api/tickets").json()["tickets"]
+    assert d["totals"]["breached"] == sum(1 for t in listed if t["sla"]["breached"])
+    assert d["satisfaction"] and all(1 <= w["average"] <= 5 for w in d["satisfaction"])
 
 
 def test_volume_by_week_starts_on_monday(engine):
@@ -78,3 +81,22 @@ def test_breaches(engine):
     assert by["High"] == {"priority": "High", "first_reply": 1, "solve": 1, "tickets": 1}
     assert by["Low"]["tickets"] == 0
     assert d["totals"]["breached"] == 2
+
+
+def test_satisfaction_by_week(engine):
+    empty_engine(engine)
+    with engine.begin() as conn:
+        conn.execute(delete(db.ratings))
+    for number, (rating, days_ago) in enumerate([(5, 1), (3, 2), (4, 10)], start=1):
+        t = NOW - timedelta(days=days_ago + 1)
+        add(engine, "Low", t, answered=t, solved=t, status="Solved")
+        with engine.begin() as conn:
+            conn.execute(insert(db.ratings).values(
+                ticket_id=number, rating=rating, comment="", created_at=iso(NOW - timedelta(days=days_ago))))
+    d = dashboard.build(engine, NOW)
+    assert d["satisfaction"] == [
+        {"week": "2026-06-01", "average": 4.0, "ratings": 1},
+        {"week": "2026-06-15", "average": 4.0, "ratings": 2},
+    ]
+    empty_engine(engine)
+    assert dashboard.build(engine, NOW)["satisfaction"] == []

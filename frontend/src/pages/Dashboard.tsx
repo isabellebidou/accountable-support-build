@@ -110,8 +110,8 @@ export default function Dashboard() {
 
         <section className="panel wide" aria-label="Satisfaction score over time">
           <h2>Satisfaction score over time</h2>
-          {data.satisfaction === null ? (
-            <p className="empty">Ratings will appear here once customers can rate solved tickets.</p>
+          {data.satisfaction.length === 0 ? (
+            <p className="empty">No ratings yet.</p>
           ) : (
             <div className="chart">
               <ResponsiveContainer width="100%" height="100%">
@@ -122,7 +122,7 @@ export default function Dashboard() {
                   <CartesianGrid vertical={false} stroke="#e6ecee" />
                   <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
                   <YAxis domain={[1, 5]} tick={AXIS} tickLine={false} axisLine={false} />
-                  <Tooltip />
+                  <Tooltip formatter={(v) => [v, "Average rating"]} />
                   <Line type="monotone" dataKey="average" name="Average rating" stroke={SEA_GREEN} strokeWidth={3} />
                 </LineChart>
               </ResponsiveContainer>

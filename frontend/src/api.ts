@@ -97,8 +97,8 @@ export type Dashboard = {
     solve_target_hours: number;
   }[];
   breaches: { priority: string; first_reply: number; solve: number; tickets: number }[];
-  /** Null until customer ratings exist (feature 5). */
-  satisfaction: { week: string; average: number; ratings: number }[] | null;
+  /** Average rating per week, only for weeks that have ratings. */
+  satisfaction: { week: string; average: number; ratings: number }[];
 };
 
 export async function getDashboard(): Promise<Dashboard> {
