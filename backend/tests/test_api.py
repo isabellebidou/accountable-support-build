@@ -83,6 +83,23 @@ def test_create_ticket_validation(client):
     assert client.post("/api/tickets", json={"subject": "a", "contact_id": cid, "message": ""}).status_code == 422
 
 
+def test_tickets_carry_sla_and_breached_filter(client):
+    rows = client.get("/api/tickets").json()["tickets"]
+    assert all({"first_reply", "solve", "breached"} <= set(t["sla"]) for t in rows)
+    breached = client.get("/api/tickets", params={"sla": "breached"}).json()["tickets"]
+    assert breached and len(breached) < len(rows)
+    assert all(t["sla"]["breached"] for t in breached)
+    assert {t["number"] for t in breached} == {t["number"] for t in rows if t["sla"]["breached"]}
+    assert any(t["sla"]["due_soon"] for t in rows)
+    assert client.get("/api/tickets", params={"sla": "bogus"}).status_code == 422
+
+
+def test_new_ticket_starts_on_track(client):
+    cid = client.get("/api/meta").json()["contacts"][0]["id"]
+    t = client.post("/api/tickets", json={"subject": "x", "contact_id": cid, "priority": "Urgent", "message": "m"}).json()
+    assert t["sla"]["first_reply"]["state"] == "on_track" and not t["sla"]["breached"]
+
+
 def _new_ticket(client, assignee=True):
     meta = client.get("/api/meta").json()
     r = client.post(

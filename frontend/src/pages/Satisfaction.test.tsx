@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, vi } from "vitest";
 import App from "../App";
+import { Ticket } from "../api";
 import RatingCell from "../components/RatingCell";
 
 const base = {
@@ -86,6 +87,7 @@ describe("rating in the ticket list", () => {
     number: 1010, subject: "x", priority: "High", status: "Solved", created_at: "", first_answered_at: null,
     solved_at: null, contact_id: 1, customer: "", organization_id: 1, organization: "", assignee_id: null,
     assignee: null, rating: null as number | null, rating_comment: null as string | null,
+    sla: {} as Ticket["sla"],
   };
 
   it("shows the rating and comment", () => {

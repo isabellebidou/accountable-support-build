@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { addEvent, changeTicket, getMeta, getTicket, Meta, TicketChanges, TicketDetail as Detail, TicketEvent } from "../api";
 import { Stars } from "../components/RatingCell";
-import { PriorityPill, StatusPill } from "../components/Pill";
+import { PriorityPill, SlaBadge, StatusPill } from "../components/Pill";
 import { formatCreated } from "../format";
 
 const FIELD_LABELS: Record<string, string> = { status: "Status", priority: "Priority", assignee: "Assignee" };
@@ -110,6 +110,8 @@ export default function TicketDetail() {
           </p>
         </div>
         <div className="pills">
+          {ticket.sla.breached && <span className="pill sla-flag">Breached</span>}
+          {!ticket.sla.breached && ticket.sla.due_soon && <span className="pill sla-flag soon">Close to target</span>}
           <PriorityPill priority={ticket.priority} />
           <StatusPill status={ticket.status} />
         </div>
@@ -179,6 +181,11 @@ export default function TicketDetail() {
               {meta?.team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </label>
+          <h2>Response targets</h2>
+          <div className="sla-cell sla-panel" aria-label="Response targets">
+            <SlaBadge label="Reply" target={ticket.sla.first_reply} />
+            <SlaBadge label="Solve" target={ticket.sla.solve} />
+          </div>
           <dl>
             <dt>Customer</dt>
             <dd>{ticket.customer}<br /><span className="muted">{ticket.customer_job_title}</span></dd>

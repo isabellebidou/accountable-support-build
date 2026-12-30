@@ -17,6 +17,11 @@ const ticket = (number: number, subject: string) => ({
   first_answered_at: null, solved_at: null, contact_id: 5, customer: "Sam Carter",
   organization_id: 1, organization: "Harbor & Pine", assignee_id: null, assignee: null,
   rating: null as number | null, rating_comment: null as string | null,
+  sla: {
+    first_reply: { due_at: "x", state: "breached", seconds_left: null, seconds_over: 5400 },
+    solve: { due_at: "x", state: "due_soon", seconds_left: 1800, seconds_over: null },
+    breached: true, due_soon: false,
+  },
 });
 
 function mockApi() {
@@ -79,6 +84,22 @@ describe("ticket list", () => {
     await waitFor(() => expect(calls.some((c) => c.includes("sort=subject&dir=asc"))).toBe(true));
     await userEvent.click(screen.getByRole("button", { name: /Subject/ }));
     await waitFor(() => expect(calls.some((c) => c.includes("sort=subject&dir=desc"))).toBe(true));
+  });
+
+  it("shows the time left and flags breaches", async () => {
+    mockApi();
+    renderApp();
+    await screen.findByText("Booking page slow");
+    expect(screen.getAllByText(/Breached 1 h 30 min ago/).length).toBe(2);
+    expect(screen.getAllByText(/30 min left/).length).toBe(2);
+  });
+
+  it("filters to breached tickets", async () => {
+    const calls = mockApi();
+    renderApp();
+    await screen.findByText("Booking page slow");
+    await userEvent.selectOptions(screen.getByLabelText("SLA"), "breached");
+    await waitFor(() => expect(calls.some((c) => c.includes("sla=breached"))).toBe(true));
   });
 
   it("adds a ticket from the form", async () => {
