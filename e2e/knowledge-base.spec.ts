@@ -40,6 +40,9 @@ test("an article shows the tickets linked to it", async ({ page }) => {
 });
 
 test("links an article from a ticket, and the article then shows the ticket", async ({ page }) => {
+  const title = "Replacing a till roll";
+  await page.request.post("/api/articles", { data: { title, category: "Everyday fixes", body: "Open the lid and drop the roll in." } });
+
   await page.goto("/tickets");
   await page.getByLabel("Search subjects and customers").fill("card payments declined");
   const row = page.locator("tbody tr").first();
@@ -48,12 +51,12 @@ test("links an article from a ticket, and the article then shows the ticket", as
   await row.getByRole("link").first().click();
 
   const panel = page.getByRole("region", { name: "Knowledge base articles" });
-  await panel.getByLabel("Search articles to link").fill("card payments");
-  await panel.getByRole("button", { name: /^Link Card payments, calendars and phones$/ }).click();
-  await expect(panel.getByRole("list", { name: "Linked articles" })).toContainText("Card payments, calendars and phones");
+  await panel.getByLabel("Search articles to link").fill("till roll");
+  await panel.getByRole("button", { name: `Link ${title}` }).click();
+  await expect(panel.getByRole("list", { name: "Linked articles" })).toContainText(title);
 
   await page.reload();
-  await page.getByRole("region", { name: "Knowledge base articles" }).getByRole("link", { name: "Card payments, calendars and phones" }).click();
+  await page.getByRole("region", { name: "Knowledge base articles" }).getByRole("link", { name: title }).click();
   await expect(page.getByRole("heading", { name: "Linked tickets" })).toBeVisible();
   await expect(page.locator("tbody tr", { hasText: `#${number}` })).toBeVisible();
 });

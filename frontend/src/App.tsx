@@ -1,5 +1,6 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import ArticlePage from "./pages/ArticlePage";
+import Dashboard from "./pages/Dashboard";
 import KnowledgeBase from "./pages/KnowledgeBase";
 import TicketDetail from "./pages/TicketDetail";
 import TicketList from "./pages/TicketList";
@@ -22,6 +23,9 @@ export default function App() {
           <NavLink to="/knowledge-base" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
             Knowledge base
           </NavLink>
+          <NavLink to="/dashboard" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+            Dashboard
+          </NavLink>
         </nav>
       </aside>
       <main className="content">
@@ -30,6 +34,7 @@ export default function App() {
           <Route path="/tickets" element={<TicketList />} />
           <Route path="/knowledge-base" element={<KnowledgeBase />} />
           <Route path="/knowledge-base/:id" element={<ArticlePage />} />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/tickets/:number" element={<TicketDetail />} />
           <Route path="*" element={<Navigate to="/tickets" replace />} />
         </Routes>
