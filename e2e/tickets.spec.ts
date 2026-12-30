@@ -61,3 +61,20 @@ test("adds a ticket, and it is still there after a refresh", async ({ page }) =>
   await expect(row).toContainText("New");
   await expect(row).toContainText("High");
 });
+
+test("shows time left and filters to breached tickets", async ({ page }) => {
+  await page.goto("/tickets");
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await expect(page.locator("tbody .sla-due-soon").first()).toBeVisible();
+  const all = await page.locator("tbody tr").count();
+
+  await page.getByLabel("SLA").selectOption("breached");
+  await expect(async () => {
+    const n = await page.locator("tbody tr").count();
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThan(all);
+  }).toPass();
+  for (const row of await page.locator("tbody tr").all()) {
+    await expect(row.locator(".sla-breached, .sla-missed").first()).toBeVisible();
+  }
+});

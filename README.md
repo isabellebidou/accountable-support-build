@@ -20,6 +20,7 @@ What it does so far:
 - Search by subject, customer, organization or ticket number.
 - Filter by status, priority, customer organization and assignee.
 - Sort by any column. Click a heading again to reverse it.
+- Each ticket shows the time left on its first reply and solve targets (Urgent 1 hour and 4 hours, High 4 hours and 1 day, Normal 8 hours and 3 days, Low 1 day and 1 week). A target with under a quarter of its time left is marked, and a missed one is flagged as breached. The **SLA** filter shows breached tickets only. The ticket page does not show these yet.
 - Add a new ticket with the **New ticket** button.
 
 The data is kept in `data/support.db`, created on the first start. Changes stay after a refresh and a restart.

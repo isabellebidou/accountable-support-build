@@ -24,6 +24,11 @@ REPLY_HOURS = {"Urgent": 1, "High": 4, "Normal": 8, "Low": 24}
 SOLVE_HOURS = {"Urgent": 4, "High": 24, "Normal": 72, "Low": 168}
 
 
+# Age in hours of a recent ticket -> (priority, status), chosen so each is
+# within a quarter of one of its SLA targets.
+CLOSE_TO_TARGET = {0.85: ("Urgent", "New"), 3.4: ("High", "New"), 6.5: ("Normal", "New"), 20: ("High", "Open")}
+
+
 def iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat(timespec="seconds")
 
@@ -74,7 +79,7 @@ def seed(engine: Engine, now: datetime | None = None, rng_seed: int = 42) -> Non
         # Tickets, oldest first so numbers rise with time
         ages = sorted((rng.random() ** 0.8 * DAYS * 24 for _ in range(TICKET_COUNT)), reverse=True)
         # make sure the newest few are very recent, so some are close to a target
-        ages[-6:] = [0.4, 1.5, 3.2, 6.5, 13, 20]
+        ages[-6:] = [0.85, 1.5, 3.4, 6.5, 13, 20]
         ages.sort(reverse=True)
 
         for n, age_hours in enumerate(ages):
@@ -99,6 +104,10 @@ def seed(engine: Engine, now: datetime | None = None, rng_seed: int = 42) -> Non
                 status = "Solved" if r < 0.2 else "Open" if r < 0.5 else "Waiting on customer" if r < 0.65 else "New"
             if age_hours < 1:
                 status = "New"
+            # Pin a few recent tickets so some are always close to a target
+            pinned = CLOSE_TO_TARGET.get(age_hours)
+            if pinned:
+                priority, status = pinned
 
             assignee = None if status == "New" and rng.random() < 0.7 else rng.choice(team_ids)
             if status != "New" and assignee is None:
