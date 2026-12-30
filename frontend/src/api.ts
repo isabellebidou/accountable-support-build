@@ -67,3 +67,65 @@ export async function createTicket(ticket: NewTicket): Promise<Ticket> {
     }),
   );
 }
+
+export type TicketEvent = {
+  id: number;
+  ticket_id: number;
+  kind: "customer" | "reply" | "note" | "change";
+  author: string;
+  body: string;
+  field: string | null;
+  old_value: string | null;
+  new_value: string | null;
+  created_at: string;
+};
+
+export type TicketDetail = Ticket & {
+  customer_email: string;
+  customer_job_title: string;
+  events: TicketEvent[];
+};
+
+export type TicketChanges = {
+  status?: string;
+  priority?: string;
+  assignee_id?: number;
+  unassign?: boolean;
+};
+
+async function failure(res: Response): Promise<never> {
+  let message = `Request failed (${res.status})`;
+  try {
+    const data = await res.json();
+    if (typeof data.detail === "string") message = data.detail;
+  } catch {
+    // keep the generic message
+  }
+  throw new Error(message);
+}
+
+export async function getTicket(number: number): Promise<TicketDetail> {
+  const res = await fetch(`/api/tickets/${number}`);
+  if (!res.ok) return failure(res);
+  return res.json();
+}
+
+export async function addEvent(number: number, kind: "reply" | "note" | "customer", body: string): Promise<TicketDetail> {
+  const res = await fetch(`/api/tickets/${number}/events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, body }),
+  });
+  if (!res.ok) return failure(res);
+  return res.json();
+}
+
+export async function changeTicket(number: number, changes: TicketChanges): Promise<TicketDetail> {
+  const res = await fetch(`/api/tickets/${number}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+  if (!res.ok) return failure(res);
+  return res.json();
+}

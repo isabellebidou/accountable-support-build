@@ -22,7 +22,8 @@ What it does so far:
 - Sort by any column. Click a heading again to reverse it.
 - Add a new ticket with the **New ticket** button.
 - The **Knowledge base** page has about 15 help articles. Search them, filter by category, write a new article or edit one. An article shows the tickets linked to it.
-- Linking an article to a ticket is available in the API (`/api/tickets/{number}/articles`) and as a component, ready for the ticket page once ticket detail is merged.
+- On a ticket, the **Knowledge base articles** panel searches the articles and links one, which then shows on the ticket. Unlink removes it.
+- Click a row to open the ticket. It shows the conversation, oldest first, with internal notes (in yellow) and every change of status, priority or assignee. From there you can reply, add an internal note, record the customer's answer, and change the status, priority or assignee. Replies and notes are written as the assignee, so assign the ticket first. The first reply sets when the ticket was first answered; a note doesn't.
 
 The data is kept in `data/support.db`, created on the first start. Changes stay after a refresh and a restart.
 
